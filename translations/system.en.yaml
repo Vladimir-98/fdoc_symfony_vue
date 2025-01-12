@@ -1,0 +1,100 @@
+FDoc: FDoc
+Welcome: Welcome
+Login: Login
+Sign In: Sign In
+Register: Register
+Logout: Logout
+Email: Email
+Password: Password
+Save: Save
+Close: Close
+Name: Название
+User: User
+Remember me: Remember me
+Please enter your email address: Please enter your email address
+Please enter your password: Please enter your password
+Home: Home
+FDoc Integration Example: FDoc Integration Example
+Edit: Edit
+This field cannot be empty: This field cannot be empty
+Template: Template
+Responsible employee: Responsible employee
+Contract template: Contract template
+Client contract: Client
+Add contract: Add contract
+Document: Document
+Contract number: Contract number
+Send for signature: Send for signature
+Reject: Reject
+Add comment: Add comment
+send: send
+Number: Number
+IsRemoved: Is Removed
+Yes: Yes
+No: No
+Select if for user: Select if for user
+Select if for department: Select if for department
+ApiKey: ApiKey
+App name: App name
+Parent: Main user
+If this is the primary user, leave blank: If this is the primary user, leave blank
+This department is already assigned: This department is already assigned
+This user is already assigned: This user is already assigned
+CorpId: CorpId
+Attach to main document: Attach to main document
+Main template: Main template
+Documents: Documents
+Download: Download
+The cadastral number should be at least 12 characters long: The cadastral number should be at least 12 characters long
+The cadastral number should be no longer than 20 characters: The cadastral number should be no longer than 20 characters
+App: App
+Add: Add
+FDoc contract List: FDoc contract List
+Edit contract: Edit contract
+Create contract: Create document
+FDoc template list: FDoc template list
+Edit template: Edit template
+Create template: Create template
+FDoc user list: FDoc user List
+Edit user FDoc: Edit user FDoc
+Create user FDoc: Create user FDoc
+Users: Users
+Contracts: Contracts
+Templates: Templates
+ContractNumber: Contract number
+Client: Client
+ResponsibleEmployee: Responsible employee
+Status: Status
+Reject the contract for signing: Reject the contract for signing
+Saved: Saved
+Failed to save: Failed to save
+Document not found: Document not found
+Download archive: Download archive
+fdoc_client_field_propertyType: Property Type
+fdoc_client_field_firstName: First Name
+fdoc_client_field_lastName: Last Name
+fdoc_client_field_middleName: Patronymic
+fdoc_client_field_birthDate: Date of Birth
+fdoc_client_field_passportSeriesNumber: Passport Series and Number
+fdoc_client_field_passportIssuedDate: When the passport was issued
+fdoc_client_field_passportDepartmentCode: Department Code
+fdoc_client_field_passportIssuedBy: Who issued the passport
+fdoc_client_field_registrationAddress: Residence Registration
+fdoc_client_field_phoneNumber: Phone
+fdoc_client_field_email: Email
+fdoc_client_field_objectAddress: Address of the object itself
+fdoc_client_field_cadastralNumber: Cadastral number
+fdoc_client_field_landCadastralNumber: If a house - another land cadastre
+fdoc_client_field_propertyCost: Cost of the apartment
+fdoc_client_field_commissionCost: Cost of the commission
+fdoc_bankBic: (Individual entrepreneur) BIC of the bank of the department
+fdoc_bankCorrespondentAccount: (Individual entrepreneur) Correspondent account in the bank
+fdoc_bankSettlementAccount: (Individual entrepreneur) Settlement account in the bank
+fdoc_address: (Individual entrepreneur) Address
+Error: Error
+Failed to save data: Failed to save data
+Data saved successfully: Data saved successfully
+Failed to get corporate ID: Failed to get corporate ID
+Invalid credentials: Invalid credentials
+This value is not a valid email address: This value is not a valid email address
+Leave empty: Leave empty

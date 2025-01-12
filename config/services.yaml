@@ -1,0 +1,80 @@
+# This file is the entry point to configure your own services.
+# Files in the packages/ subdirectory configure your dependencies.
+
+# Put parameters here that don't need to change on each machine where the app is deployed
+# https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
+parameters:
+    app.da_data_api_key: '%env(DA_DATA_API_KEY)%'
+    app.da_data_base_url: '%env(DA_DATA_BASE_URL)%'
+    app.yandex_s3_access_key: '%env(YANDEX_S3_ACCESS_KEY)%'
+    app.yandex_s3_bucket_images: '%env(YANDEX_S3_IMAGE_BUCKET)%'
+    app.yandex_s3_access_secret: '%env(YANDEX_S3_ACCESS_SECRET)%'
+    app.fdoc_url: '%env(FDOC_URL)%'
+
+    exceptions:
+        Symfony\Component\HttpKernel\Exception\NotFoundHttpException: { code: 404 }
+        App\Exception\AccessDeniedException: { code: 401, hidden: false }
+        App\Exception\RequestBodyConvertException: { code: 400, hidden: false }
+
+services:
+    # default configuration for services in *this* file
+    _defaults:
+        autowire: true      # Automatically injects dependencies in your services.
+        autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
+        bind:
+            bool $isDebug: '%kernel.debug%'
+
+    # makes classes in src/ available to be used as services
+    # this creates a service per class whose id is the fully-qualified class name
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Kernel.php'
+
+    App\EventListener\RequestListener:
+        tags:
+            - name: kernel.event_listener
+              event: kernel.request
+
+    App\EventListener\TranslatorInitializer:
+        arguments: [ '@translator.default' ]
+        tags:
+            - name: kernel.event_listener
+              event: kernel.request
+              method: onKernelRequest
+
+    App\Twig\TranslationExtension:
+        tags: [ 'twig.extension' ]
+
+    App\Service\YandexS3Service:
+        bind:
+            $bucket: '%app.yandex_s3_bucket_images%'
+            $accessKey: '%app.yandex_s3_access_key%'
+            $accessSecret: '%app.yandex_s3_access_secret%'
+
+    App\Service\DaDataService:
+        bind:
+            $baseUrl: '%app.da_data_base_url%'
+            $apiKey: '%app.da_data_api_key%'
+
+    App\Service\BaseService:
+        autowire: true
+        public: true
+
+    App\EventListener\FDocContractStatusListener:
+        tags:
+            - name: doctrine.event_listener
+              event: postUpdate
+
+    App\Service\ExceptionHandler\ExceptionMappingResolver:
+        arguments: ['%exceptions%']
+
+    App\Listener\ApiExceptionListener:
+        tags:
+            - { name: kernel.event_listener, event: kernel.exception, priority: 10 }
+
+#    App\Listener\ValidationExceptionListener:
+#        tags:
+#            - { name: kernel.event_listener, event: kernel.exception, priority: 15 }

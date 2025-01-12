@@ -1,0 +1,99 @@
+FDoc: FDoc
+Welcome: Добро пожаловать
+Login: Логин
+Sign In: Войти
+Register: Регистрация
+Logout: Выйти
+Email: Email
+Password: Пароль
+Save: Сохранить
+Close: Закрыть
+Name: Название
+User: Пользователь
+Remember me: Запомнить меня
+Please enter your email address: Пожалуйста, введите ваш адрес электронной почты
+Please enter your password: Пожалуйста, введите ваш пароль
+Home: Главная
+FDoc Integration Example: Пример интеграции FDoc
+Edit: Ред.
+This field cannot be empty: Это поле не может быть пустым
+Template: Шаблон
+Responsible employee: Ответственный пользователь
+Contract template: Шаблон договора
+Client contract: Клиент
+Document: Документ
+Contract number: Номер документа
+Send for signature: Отправить на подпись
+Reject: Отклонить
+Add comment: Добавить комментарий
+send: отправить
+Number: Номер
+IsRemoved: Удален
+Yes: Да
+No: Нет
+Select if for user: Выберите, если заполняется доступ для пользователя
+Select if for department: Выберите, если заполняется доступ для отдела
+ApiKey: Ключ Api
+App name: Название приложения
+Parent: Основной пользователь
+If this is the primary user, leave blank: Если это основной пользователь, оставить пустым
+This department is already assigned: Этот отдел уже существует
+This user is already assigned: Этот пользователь уже существует
+CorpId: Корпоративный ID
+Attach to main document: Прикрепить к основному документу
+Main template: Основной документ
+Documents: Документы
+Download: Скачать
+The cadastral number should be at least 12 characters long: Кадастровый номер должен быть длиной не менее 12 символов
+The cadastral number should be no longer than 20 characters: Кадастровый номер должен быть длиной не более 20 символов
+App: Приложение
+Add: Добавить
+FDoc contract list: Список документов FDoc
+Edit contract: Редактировать договор
+Create contract: Создать договор
+FDoc template list: Список шаблонов FDoc
+Edit template: Редактировать шаблон
+Create template: Создать шаблон
+FDoc user list: Список пользователей FDoc
+Edit FDoc user: Редактировать пользователя FDoc
+Create FDoc user: Создать пользователя FDoc
+Users: Пользователи
+Contracts: Договора
+Templates: Шаблоны
+ContractNumber: Номер контракта
+Client: Клиент
+ResponsibleEmployee: Ответственный сотрудник
+Status: Статус
+Reject the contract for signing: Отклонить договор на подписание
+Saved: Сохранено
+Failed to save: Не удалось сохранить
+Document not found: Документ не найден
+Download archive: Скачать архив
+fdoc_client_field_propertyType: Тип недвижимости
+fdoc_client_field_lastName: Фамилия
+fdoc_client_field_firstName: Имя
+fdoc_client_field_middleName: Отчество
+fdoc_client_field_birthDate: Дата рождения
+fdoc_client_field_passportSeriesNumber: Серия и Номер Паспорта
+fdoc_client_field_passportIssuedDate: Когда выдан паспорт
+fdoc_client_field_passportDepartmentCode: Код подразделения
+fdoc_client_field_passportIssuedBy: Кем выдан паспорт
+fdoc_client_field_registrationAddress: Прописка
+fdoc_client_field_phoneNumber: Телефон
+fdoc_client_field_email: Эл. почта
+fdoc_client_field_objectAddress: Адрес самого объекта
+fdoc_client_field_cadastralNumber: Кадастровый номер
+fdoc_client_field_landCadastralNumber: Если дом - еще один кадастр на землю
+fdoc_client_field_propertyCost: Стоимость квартиры
+fdoc_client_field_commissionCost: Стоимость комиссии
+fdoc_bankBic: (ИП) БИК банка отдела
+fdoc_bankCorrespondentAccount: (ИП) Корреспондентский счет в банке
+fdoc_bankSettlementAccount: (ИП) Расчётный счет в банке
+fdoc_address: (ИП) Адрес
+Error: Ошибка
+Failed to save data: Не удалось сохранить данные
+Data saved successfully: Данные успешно сохранены
+Failed to get corporate ID: Не удалось получить корпоративный ID
+Invalid credentials: Недействительные учетные данные
+This value is not a valid email address: Это значение не является допустимым адресом электронной почты
+Leave empty: Оставить пустым

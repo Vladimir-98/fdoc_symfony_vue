@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ru">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <title>{% block title %}FDoc!{% endblock %}</title>
+
+        {{ encore_entry_link_tags('app') }}
+        {{ encore_entry_link_tags('vue') }}
+        {% block stylesheets %}{% endblock %}
+        {% block javascripts %}{% endblock %}
+
+    </head>
+    <body>
+        <div id="app"></div>
+    </body>
+
+    {{ encore_entry_script_tags('app') }}
+    {{ encore_entry_script_tags('vue') }}
+    {% block javascripts_bottom %}{% endblock %}
+</html>

@@ -1,0 +1,14 @@
+body::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.form-group {
+  margin: 10px !important;
+
+  &__help {
+    color: #5a646d !important;
+    font-weight: 400;
+    font-size: 0.700em !important;
+  }
+}
