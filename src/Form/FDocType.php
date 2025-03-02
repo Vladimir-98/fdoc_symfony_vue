@@ -6,7 +6,6 @@ use App\Entity\User;
 use App\Helper\Lang;
 use App\Repository\FDocRepository;
 use Symfony\Component\Form\AbstractType;
-use App\Validator\Constraints\UniqueField;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Validator\Constraints\NotBlank;
@@ -32,14 +31,10 @@ class FDocType extends AbstractType
                 'label' => Lang::trans('User'),
                 'class' => User::class,
                 'choice_label' => 'email',
-                'constraints' => [
-                    new UniqueField(
-                        ['message' => Lang::trans('This user is already assigned')]
-                    )
-                ],
             ])
             ->add('login', TextType::class, [
                 'label' => Lang::trans('Login'),
+                'required' => false,
                 'constraints' => [
                     new NotBlank([
                         'message' => Lang::trans('This field cannot be empty')
@@ -48,6 +43,7 @@ class FDocType extends AbstractType
             ])
             ->add('password', TextType::class, [
                 'label' => Lang::trans('Password'),
+                'required' => false,
                 'constraints' => [
                     new NotBlank([
                         'message' => Lang::trans('This field cannot be empty')
@@ -136,7 +132,7 @@ class FDocType extends AbstractType
     public function configureOptions(OptionsResolver $resolver)
     {
         $resolver->setDefaults([
-            // Configure your form options here
+            'csrf_protection' => false,
         ]);
     }
 

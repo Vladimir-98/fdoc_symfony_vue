@@ -40,6 +40,8 @@ Parent: Main user
 If this is the primary user, leave blank: If this is the primary user, leave blank
 This department is already assigned: This department is already assigned
 This user is already assigned: This user is already assigned
+There is no such user: There is no such userg
+This value should not be blank: This value should not be blank
 CorpId: CorpId
 Attach to main document: Attach to main document
 Main template: Main template
@@ -98,3 +100,4 @@ Failed to get corporate ID: Failed to get corporate ID
 Invalid credentials: Invalid credentials
 This value is not a valid email address: This value is not a valid email address
 Leave empty: Leave empty
+Validation failed: Validation failed

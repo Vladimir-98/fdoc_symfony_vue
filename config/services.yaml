@@ -15,6 +15,7 @@ parameters:
         Symfony\Component\HttpKernel\Exception\NotFoundHttpException: { code: 404 }
         App\Exception\AccessDeniedException: { code: 401, hidden: false }
         App\Exception\RequestBodyConvertException: { code: 400, hidden: false }
+        App\Exception\NotFoundException: { code: 404, hidden: false }
 
 services:
     # default configuration for services in *this* file
@@ -68,13 +69,13 @@ services:
             - name: doctrine.event_listener
               event: postUpdate
 
-    App\Service\ExceptionHandler\ExceptionMappingResolver:
+    App\ExceptionHandler\ExceptionMappingResolver:
         arguments: ['%exceptions%']
 
     App\Listener\ApiExceptionListener:
         tags:
             - { name: kernel.event_listener, event: kernel.exception, priority: 10 }
 
-#    App\Listener\ValidationExceptionListener:
-#        tags:
-#            - { name: kernel.event_listener, event: kernel.exception, priority: 15 }
+    App\Listener\ValidationExceptionListener:
+        tags:
+            - { name: kernel.event_listener, event: kernel.exception, priority: 15 }

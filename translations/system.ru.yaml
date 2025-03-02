@@ -39,6 +39,8 @@ Parent: Основной пользователь
 If this is the primary user, leave blank: Если это основной пользователь, оставить пустым
 This department is already assigned: Этот отдел уже существует
 This user is already assigned: Этот пользователь уже существует
+There is no such user: Такого пользователя не существует
+This value should not be blank: Это значение не должно быть пустым
 CorpId: Корпоративный ID
 Attach to main document: Прикрепить к основному документу
 Main template: Основной документ
@@ -97,3 +99,4 @@ Failed to get corporate ID: Не удалось получить корпора�
 Invalid credentials: Недействительные учетные данные
 This value is not a valid email address: Это значение не является допустимым адресом электронной почты
 Leave empty: Оставить пустым
+Validation failed: Проверка не удалась

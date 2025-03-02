@@ -84,6 +84,7 @@ class FDocContractType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => FDocContract::class,
+            'csrf_protection' => false,
         ]);
     }
 }

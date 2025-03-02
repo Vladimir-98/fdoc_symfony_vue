@@ -4,17 +4,19 @@
 namespace App\Service;
 
 
-use App\Entity\FDoc;
-use App\Entity\FDocClientField;
-use App\Entity\FDocTemplate;
-use App\Form\FDocTemplateType;
-use App\Helper\EntityField;
 use App\Helper\Lang;
-use App\Service\FDoc\FDocService;
+use App\Entity\FDoc;
+use App\Entity\FDocTemplate;
+use App\Helper\EntityField;
+use App\Response\IdResponse;
+use App\DTO\FDocTemplateDTO;
+use App\Form\FDocTemplateType;
+use App\Response\FormResponse;
+use App\Response\ListResponse;
+use App\Entity\FDocClientField;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Form\FormFactoryInterface;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -36,78 +38,50 @@ class FDocTemplateService extends BaseService
      * Список документов
      *
      * @param Request $request
-     * @return array
+     * @return ListResponse
      */
-    public function list(Request $request): array
+    public function list(Request $request): ListResponse
     {
         list($items, $total) = $this->getDefaultCriteria($request, $this->fDocTemplateRep);
 
-        $data['total'] = $total;
-        $data['title'] = Lang::trans('FDoc template list');
-
+        $listItems = $columns = [];
         foreach ($items as $template) {
-            $data['items'][] = [
+            $listItems[] = [
                 'id' => $template->getId(),
                 'name' => $template->getName(),
                 'edit' => $this->urlGenerator->generate('api_fdoc_template_edit', ['id' => $template->getId()])
             ];
         }
 
-        $data['columns'] = [
+        $columns = [
             ['key' => 'id', 'label' => 'ID', 'width' => '100'],
             ['key' => 'name', 'label' => Lang::trans('Name')],
             ['key' => 'edit', 'label' => Lang::trans('Edit'), 'width' => '50'],
         ];
 
-        return $data;
+        return new ListResponse(
+            true,
+            '',
+            $columns,
+            $listItems,
+            Lang::trans('FDoc template list'),
+            $total
+        );
     }
 
     /**
-     * Обновить или создать шаблон
+     * Получить поля формы
      *
-     * @param Request $request
      * @param FDocTemplate|null $fDocTemplate
-     * @return array
+     * @return FormResponse
      */
-    public function editOrCreate(Request $request, ?FDocTemplate $fDocTemplate): array
+    public function getForm(?FDocTemplate $fDocTemplate): FormResponse
     {
         $success = true;
         $message = '';
 
         if (!$fDocTemplate) {
             $fDocTemplate = new FDocTemplate();
-        }
-
-        $constants = array_merge(
-            $this->entityField->getFields(new FDocClientField()),
-            $this->entityField->getFields(new FDoc(), FDocService::FDOC_FIELDS)
-        );
-
-        $form = $this->formFactory->create(FDocTemplateType::class, $fDocTemplate, [
-            'constants' => $constants
-        ]);
-
-        $form->handleRequest($request);
-
-        if ($form->isSubmitted() && $form->isValid()) {
-
-            try {
-                $this->em->persist($fDocTemplate);
-                $this->em->flush();
-
-                $success = true;
-                $message = Lang::trans('Data saved successfully');
-            } catch (\Exception $e) {
-                $success = false;
-                $message = Lang::trans('Failed to save data');
-            }
-
-        } else if ($form->isSubmitted() && !$form->isValid()) {
-            $success = false;
-            $message = Lang::trans('Failed to save data');
-        }
-
-        if (null === $fDocTemplate->getId()) {
             $title = Lang::trans('Create template');
             $actionUrl = $this->urlGenerator->generate('api_fdoc_template_create');
         } else {
@@ -115,12 +89,62 @@ class FDocTemplateService extends BaseService
             $actionUrl = $this->urlGenerator->generate('api_fdoc_template_edit', ['id' => $fDocTemplate->getId()]);
         }
 
-        return [
-            'title' => $title,
-            'status' => $success,
-            'message' => $message,
-            'actionUrl' => $actionUrl,
-            'fields' => $this->getFormFields($form),
-        ];
+        $constants = array_merge(
+            $this->entityField->getFields(new FDocClientField()),
+            $this->entityField->getFields(new FDoc())
+        );
+
+        $form = $this->formFactory->create(FDocTemplateType::class, $fDocTemplate, [
+            'constants' => $constants
+        ]);
+
+        $fields = $this->getFormFields($form);
+
+        return new FormResponse($success, $message, $fields, $title, $actionUrl);
+    }
+
+    /**
+     * Обновить или создать шаблон
+     *
+     * @param FDocTemplateDTO $request
+     * @param FDocTemplate|null $fDocTemplate
+     * @return IdResponse
+     */
+    public function editOrCreate(FDocTemplateDTO $request, ?FDocTemplate $fDocTemplate): IdResponse
+    {
+        if (!$fDocTemplate) $fDocTemplate = new FDocTemplate();
+
+        $success = true;
+        $requestFDocTemplate = $request->getFDocTemplate();
+        $message = Lang::trans('Data saved successfully');
+        $templateParent = $requestFDocTemplate->getParent()
+            ? $this->em->getRepository(FDocTemplate::class)->find($requestFDocTemplate->getParent())
+            : null;
+
+        if (!$fDocTemplate) {
+            $fDocTemplate = new FDocTemplate();
+        }
+
+        try {
+
+            $fDocTemplate
+                ->setName($requestFDocTemplate->getName())
+                ->setParent($templateParent)
+                ->setTemplate($requestFDocTemplate->getTemplate())
+                ->setIsRemoved($requestFDocTemplate->getIsRemoved());
+
+            $this->em->persist($fDocTemplate);
+            $this->em->flush();
+
+        } catch (\Exception $e) {
+            $success = false;
+            $message = Lang::trans('Failed to save data');
+        }
+
+        return new IdResponse(
+            $fDocTemplate->getId(),
+            $success,
+            $message,
+        );
     }
 }

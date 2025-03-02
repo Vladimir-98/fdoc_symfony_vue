@@ -55,8 +55,9 @@ class BaseService
         $fields = [];
 
         $formView = $form->createView();
-
+        $values = [];
         foreach ($formView as $key => $value) {
+
 
             if (!empty($value->children)) {
                 foreach ($value->children as $name => $child) {
@@ -98,12 +99,12 @@ class BaseService
             }
         }
 
-        $errors = [];
-        if (!empty($child->vars['errors'])) {
-            foreach ($child->vars['errors'] as $error) {
-                $errors[] = $error->getMessage();
-            }
-        }
+//        $errors = [];
+//        if (!empty($child->vars['errors'])) {
+//            foreach ($child->vars['errors'] as $error) {
+//                $errors[] = $error->getMessage();
+//            }
+//        }
 
         $typeMap = [
             'textarea' => 'textarea', 'choice' => 'choice',
@@ -119,7 +120,7 @@ class BaseService
 
         $fields[] = [
             'type' => $type,
-            'errors' => $errors,
+//            'errors' => $errors,
             'required' => $required,
             'id' => $child->vars['id'],
             'attr' => $child->vars['attr'],
@@ -128,7 +129,7 @@ class BaseService
             'name' => $child->vars['full_name'],
             'value' => $child->vars['value'] ?? '',
             'disabled' => $child->vars['disabled'],
-            'choices' => !empty($choices) ? $choices : false,
+            'choices' => $choices,
         ];
     }
 

@@ -5,20 +5,20 @@ namespace App\Model;
 class ErrorValidationDetails
 {
     /**
-     * @var ErrorValidationDetailsItem[]
+     * @var ErrorValidationDetailsItem
      */
-    private array $violations = [];
+    private ErrorValidationDetailsItem $error;
 
-    public function addViolation(string $field, string $message): void
+    public function addError(string $field, string $message): void
     {
-        $this->violations[] = new ErrorValidationDetailsItem($field, $message);
+        $this->error = new ErrorValidationDetailsItem($field, $message);
     }
 
     /**
-     * @return ErrorValidationDetailsItem[]
+     * @return ErrorValidationDetailsItem
      */
-    public function getViolations(): array
+    public function getError(): ErrorValidationDetailsItem
     {
-        return $this->violations;
+        return $this->error;
     }
 }

@@ -40,6 +40,9 @@ const routes = [
     {
         path: FDOC_CREATE,
         component: Edit,
+        props: {
+            urlEdit: FDOC_EDIT,
+        },
         meta: {requiresAuth: true, requiresAdmin: true}
     },
     // Contract
@@ -60,6 +63,9 @@ const routes = [
     {
         path: FDOC_CONTRACT_CREATE,
         component: Edit,
+        props: {
+            urlEdit: FDOC_CONTRACT_EDIT,
+        },
         meta: {requiresAuth: true}
     },
     // Template
@@ -80,6 +86,9 @@ const routes = [
     {
         path: FDOC_TEMPLATE_CREATE,
         component: Edit,
+        props: {
+            urlEdit: FDOC_TEMPLATE_EDIT,
+        },
         meta: {requiresAuth: true}
     },
     // Login

@@ -1,5 +1,5 @@
 <template>
-  <form @submit.prevent="handleSubmit" enctype="multipart/form-data">
+  <form @submit.prevent="handleSubmit">
     <template v-for="field in fields" :key="field.id">
 
       <!-- select -->

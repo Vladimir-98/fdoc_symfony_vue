@@ -2,14 +2,18 @@
 
 namespace App\Exception;
 
+use App\Helper\Lang;
 use RuntimeException;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 class ValidationException extends RuntimeException
 {
-    public function __construct(private ConstraintViolationListInterface $violations)
+    private ConstraintViolationListInterface $violations;
+
+    public function __construct(ConstraintViolationListInterface $violations)
     {
-        parent::__construct('validation failed');
+        $this->violations = $violations;
+        parent::__construct(Lang::trans('Validation failed'));
     }
 
     public function getViolations(): ConstraintViolationListInterface

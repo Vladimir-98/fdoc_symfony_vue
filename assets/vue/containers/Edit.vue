@@ -12,12 +12,12 @@
         <div v-if="isForm" class="card">
           <div class="card-body">
 
-            <form-component
+            <FormComponent
                 ref="form"
                 v-bind:fields="fields"
                 :handleOnBlur="handleOnBlur"
                 :handleSubmit="handleSubmit"
-            ></form-component>
+            />
 
           </div>
         </div>
@@ -33,7 +33,7 @@
 <script>
 import {mapActions} from "vuex";
 import axios from '../utils/axios';
-import {FDOC, VERSION} from "../constants/routes";
+import {FDOC, FDOC_CONTRACT, FORM, VERSION} from "../constants/routes";
 
 import AlertComponent from "../components/AlertComponent";
 import FormComponent from "../components/FormComponent";
@@ -41,6 +41,7 @@ import FormComponent from "../components/FormComponent";
 import FroalaEditor from 'froala-editor';
 import 'froala-editor/css/froala_editor.pkgd.min.css';
 import IframeComponent from "../components/IframeComponent";
+import {setFormErrors, transformFormData, clearFormErrors} from "../utils/formUtils";
 
 export default {
   name: 'Edit',
@@ -53,19 +54,26 @@ export default {
     return {
       title: '',
       fields: [],
-      sendUrl: '',
-      isForm: false,
-      actionUrl: '',
       pdfUrls: [],
       pdfLink: '',
+      sendUrl: '',
+      isForm: false,
       alertMessage: '',
       alertType: false,
       alertShow: false,
     };
   },
 
+  props: {
+    urlEdit: {
+      type: [Boolean, String],
+      default: false
+    }
+  },
+
   watch: {
-    pdfUrls(newUrls) {},
+    pdfUrls(newUrls) {
+    },
   },
 
   mounted() {
@@ -136,13 +144,12 @@ export default {
     async fetchData() {
 
       try {
-        const response = await axios.get(VERSION + this.$route.fullPath);
+        const response = await axios.get(VERSION + this.$route.fullPath + FORM);
 
         const {
           fields,
           status,
           title,
-          actionUrl,
           sendUrl,
           pdfUrls = [],
           pdfLink = '',
@@ -152,59 +159,55 @@ export default {
           this.isForm = true;
           this.title = title;
           this.fields = fields;
-          this.actionUrl = actionUrl;
           this.pdfUrls = pdfUrls;
           this.pdfLink = pdfLink;
           this.sendUrl = sendUrl;
         }
 
-        if (actionUrl && actionUrl !== this.$route.fullPath) {
-          this.$router.push({path: actionUrl.replace(VERSION, '')});
-        }
-
       } catch (error) {
         console.error('Error fetching:', error);
       }
-
     },
 
     async handleSubmit() {
+      clearFormErrors();
+      const url = this.$route.fullPath;
+
       try {
-        const formData = new FormData(this.$refs.form.$el);
 
-        const response = await axios.post(VERSION + this.$route.fullPath, formData)
-
+        const response = await axios.post(VERSION + url, transformFormData(this.$refs.form.$el))
         const {
-          fields,
-          status,
-          message,
-          actionUrl,
-          title,
-          pdfUrls = [],
-          sendUrl,
-          _token = '',
-          isAdmin = false,
+          id, status, message,
+          token = '', isAdmin = false,
         } = response.data;
 
-        this.title = title;
-        this.fields = fields;
-        this.alertType = status;
-        this.alertMessage = message;
-        this.pdfUrls = pdfUrls;
-        this.sendUrl = sendUrl;
-
-        if (_token !== '') {
-          this.$router.push({path: FDOC});
-          this.login(_token)
+        // Redirect auth
+        if (token !== '') {
+          isAdmin ? this.$router.push({path: FDOC}) : this.$router.push({path: FDOC_CONTRACT});
+          this.login(token)
           this.setIsAdmin(isAdmin)
         }
 
-        if (actionUrl !== this.actionUrl) {
-          this.$router.push({path: actionUrl.replace(VERSION, '')});
+        // Redirect create or edit
+        if (this.urlEdit) {
+          const newUrl = this.urlEdit.replace(':id', id)
+          if (id && url !== newUrl) {
+            this.$router.push({path: newUrl});
+          }
         }
 
+        this.alertType = status;
+        this.alertMessage = message;
+
       } catch (error) {
-        console.error('Error submitting:', error);
+        this.alertType = error.response.data.status;
+        this.alertMessage = error.response.data.message;
+
+        if (error.response && error.response.status === 400 && error.response.data.errors) {
+          setFormErrors(error.response.data.errors, this.$t);
+        } else {
+          console.error('Error:', error);
+        }
       }
 
       this.alertShow = true;

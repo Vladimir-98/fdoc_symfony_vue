@@ -2,9 +2,10 @@
 
 namespace App\ArgumentResolver;
 
-use App\Attribute\RequestBody;
+use App\DTO\RequestBodyDTO;
 use App\Exception\RequestBodyConvertException;
 use App\Exception\ValidationException;
+use ReflectionClass;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Controller\ArgumentValueResolverInterface;
 use Symfony\Component\HttpKernel\ControllerMetadata\ArgumentMetadata;
@@ -23,10 +24,20 @@ class RequestBodyArgumentResolver implements ArgumentValueResolverInterface
 
     public function supports(Request $request, ArgumentMetadata $argument)
     {
-        return count($argument->getAttributes(RequestBody::class)) > 0;
+        try {
+            $reflectionClass = new ReflectionClass($argument->getType());
+
+            if ($reflectionClass->isSubclassOf(RequestBodyDTO::class)) {
+
+                return true;
+            }
+        } catch (\ReflectionException $e) {
+            return false;
+        }
+        return false;
     }
 
-    public function resolve(Request $request, ArgumentMetadata $argument)
+    public function resolve(Request $request, ArgumentMetadata $argument): array
     {
         try {
             $model = $this->serializer->deserialize(
@@ -39,7 +50,7 @@ class RequestBodyArgumentResolver implements ArgumentValueResolverInterface
             throw new RequestBodyConvertException($throwable);
         }
 
-        $errors = $this->validator->validate($model->getFDoc());
+        $errors = $this->validator->validate($model);
 
         if (count($errors) > 0) {
             throw new ValidationException($errors);

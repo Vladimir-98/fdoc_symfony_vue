@@ -7,14 +7,23 @@ use App\Entity\User;
 use App\Helper\Lang;
 use App\Helper\EntityField;
 use App\Entity\FDocTemplate;
+use App\DTO\FDocContractDTO;
 use App\Entity\FDocContract;
-use App\Form\FDocContractType;
+use App\Response\IdResponse;
 use App\Service\FDoc\FDocApi;
+use App\Form\FDocContractType;
+use App\Response\BaseResponse;
+use App\Response\FormResponse;
+use App\Response\ListResponse;
+use App\Entity\FDocClientField;
 use App\Service\FDoc\FDocClient;
 use App\Service\FDoc\Model\Client;
 use App\Entity\FDocContractStatus;
 use Doctrine\ORM\EntityRepository;
 use App\Service\FDoc\Model\Package;
+use App\Exception\NotFoundException;
+use App\Mapper\FDocClientFieldMapper;
+use App\Response\FormContractResponse;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Service\FDoc\Mapper\ClientMapper;
 use App\Service\FDoc\Mapper\PackageMapper;
@@ -50,18 +59,15 @@ class FDocContractService extends BaseService
      *
      * @param Request $request
      * @param UserInterface|User $user
-     * @return array
+     * @return ListResponse
      */
-    public function list(Request $request, UserInterface|User $user): array
+    public function list(Request $request, UserInterface|User $user): ListResponse
     {
-        $conditions = [];
+        $conditions = $listItems = $columns = [];
 
-        if(!$user->isAdmin()) $conditions['responsibleEmployee'] = $user;
+        if (!$user->isAdmin()) $conditions['responsibleEmployee'] = $user;
 
         list($items, $total) = $this->getDefaultCriteria($request, $this->fDocContractRep, $conditions);
-
-        $data['total'] = $total;
-        $data['title'] = Lang::trans('FDoc contract list');
 
         foreach ($items as $contract) {
 
@@ -70,7 +76,7 @@ class FDocContractService extends BaseService
             $responsibleEmployee = $contract->getResponsibleEmployee()->getEmail();
             $fullName = $client->getMiddleName() . ' ' . $client->getFirstName() . ' ' . $client->getLastName();
 
-            $data['items'][] = [
+            $listItems[] = [
                 'id' => $contract->getId(),
                 'contractNumber' => $contract->getContractNumber(),
                 'fullName' => $fullName,
@@ -80,7 +86,7 @@ class FDocContractService extends BaseService
             ];
         }
 
-        $data['columns'] = [
+        $columns = [
             ['key' => 'id', 'label' => 'ID', 'width' => '100'],
             ['key' => 'contractNumber', 'label' => Lang::trans('ContractNumber')],
             ['key' => 'fullName', 'label' => Lang::trans('Client')],
@@ -89,77 +95,88 @@ class FDocContractService extends BaseService
             ['key' => 'edit', 'label' => Lang::trans('Edit'), 'width' => '50'],
         ];
 
-        return $data;
+        return new ListResponse(
+            true,
+            '',
+            $columns,
+            $listItems,
+            Lang::trans('FDoc contract list'),
+            $total
+        );
     }
 
     /**
      * Создать или обновить документ
      *
-     * @param Request $request
+     * @param FDocContractDTO $request
      * @param UserInterface|User $user
      * @param FDocContract|null $fDocContract
+     * @return IdResponse
      */
     public function editOrCreate(
-        Request $request,
+        FDocContractDTO $request,
         UserInterface|User $user,
         ?FDocContract $fDocContract
-    ): array
+    ): IdResponse
+    {
+        try {
+            $fDocContractDTO = $request->getFDocContract();
+            $message = Lang::trans('Data saved successfully');
+            $template = $this->em->getRepository(FDocTemplate::class)->find($fDocContractDTO->getTemplate());
+            $clientDTO = $fDocContractDTO->getClient();
+
+            if (!$fDocContract) {
+                $fDocContract = new FDocContract();
+                $client = new FDocClientField();
+
+                $fDocContract
+                    ->setContractNumber(date('YmdHis'))
+                    ->setResponsibleEmployee($user)
+                    ->setStatus($this->fDocContractStatusRep->find(2));
+
+            } else {
+                $client = $fDocContract->getClient();
+            }
+
+            FDocClientFieldMapper::map($client, $clientDTO);
+
+            $fDocContract
+                ->setTemplate($template)
+                ->setClient($client);
+
+            $this->em->persist($fDocContract);
+            $this->em->flush();
+
+            $status = true;
+        } catch (\Exception $e){
+
+            $status = false;
+            $message = Lang::trans('Failed to save');
+        }
+
+        return new IdResponse(
+            $fDocContract->getId(),
+            $status,
+            $message
+        );
+    }
+
+    /**
+     * Получить поля формы
+     *
+     * @param FDocContract|null $fDocContract
+     * @return FormResponse
+     */
+    public function getForm(?FDocContract $fDocContract): FormResponse
     {
         $success = true;
         $pdfUrls = [];
-        $pdfLink = '';
-        $message = $rejectUrl = $sendUrl = '';
-        $templateId = 1;
-
-        $form = $this->formFactory->create(FDocContractType::class);
-
-        if($fDocContract && !$user->isAdmin() && $fDocContract->getResponsibleEmployee() !== $user){
-            return [
-                'title' => Lang::trans('Create contract'),
-                'status' => $success,
-                'message' => $message,
-                'actionUrl' => $this->urlGenerator->generate('api_fdoc_contract_create'),
-                'fields' => $this->getFormFields($form),
-            ];
-        }
+        $message = $rejectUrl = $sendUrl = $pdfLink = '';
+        $title = Lang::trans('Create contract');
+        $actionUrl = $this->urlGenerator->generate('api_fdoc_contract_create');
 
         if (!$fDocContract) {
             $fDocContract = new FDocContract();
-            $fDocContract
-                ->setContractNumber(date('YmdHis'))
-                ->setResponsibleEmployee($user);
-        }
-
-        $form->setData($fDocContract);
-        $form->handleRequest($request);
-
-        if ($form->isSubmitted() && $form->isValid()) {
-            try {
-                $fDocContract = $form->getData();
-
-                if (null === $fDocContract->getId()) {
-
-                    $fDocContract->setStatus($this->fDocContractStatusRep->find(2));
-                }
-
-                $this->em->persist($fDocContract);
-                $this->em->flush();
-
-                $success = true;
-                $message = Lang::trans('Data saved successfully');
-            } catch (\Exception $e) {
-                $success = false;
-                $message = Lang::trans('Failed to save data');
-            }
-
-        } else if ($form->isSubmitted() && !$form->isValid()) {
-            $success = false;
-            $message = Lang::trans('Failed to save data');
-        }
-
-        if (null === $fDocContract->getId()) {
-            $title = Lang::trans('Create contract');
-            $actionUrl = $this->urlGenerator->generate('api_fdoc_contract_create');
         } else {
 
             $id = $fDocContract->getId();
@@ -182,18 +199,72 @@ class FDocContractService extends BaseService
             }
         }
 
-        return [
-            'title' => $title,
-            'status' => $success,
-            'message' => $message,
-            'pdfLink' => $pdfLink,
-            'pdfUrls' => $pdfUrls,
-            'actionUrl' => $actionUrl,
-            'fields' => $this->getFormFields($form),
-            'sendUrl' => $sendUrl,
-        ];
+        $form = $this->formFactory->create(FDocContractType::class, $fDocContract);
+        $fields = $this->getFormFields($form);
+
+        return new FormContractResponse(
+            $success,
+            $message,
+            $fields,
+            $title,
+            $actionUrl,
+            $sendUrl,
+            $pdfUrls,
+            $pdfLink
+        );
     }
 
+    /**
+     * Отправить пакет документов
+     *
+     * @param FDocContract $fDocContract
+     * @return BaseResponse
+     */
+    public function sendDocument(FDocContract $fDocContract): BaseResponse
+    {
+        if(!$fDocContract) throw new NotFoundException();
+
+        $fDoc = $this->auth($fDocContract);
+        $response = [];
+        $success = false;
+
+        if ($fDoc && $accessToken = $fDoc->getAccessToken()) {
+            $fDocTemplate = $fDocContract->getTemplate();
+            $fDocTemplates = array_merge([$fDocTemplate], $fDocTemplate->getChildren()->toArray());
+
+            $client = ClientMapper::map($fDocContract->getClient(), new Client());
+            $documents = DocumentMapper::mapDocuments($fDocTemplates, $fDocContract, [$this, 'getPdfTemplateBase64']);
+            $package = PackageMapper::map($fDocContract, new Package());
+
+            if ($documents->getAll()->count() !== 0) {
+
+                $response = FDocApi::sendDocuments(
+                    $accessToken,
+                    $client,
+                    $documents,
+                    $package,
+                    $fDoc->getApp()
+                );
+            }
+        }
+
+        if (isset($response['url'])) {
+
+            $status = $this->fDocContractStatusRep->find(3);
+
+            $fDocContract->setStatus($status);
+
+            $this->em->persist($fDocContract);
+            $this->em->flush();
+
+            $success = true;
+        }
+
+        $message = $success ? Lang::trans('Data saved successfully') : Lang::trans('Failed to save data');
+
+        return new BaseResponse($success, $message);
+
+    }
 
     /**
      * Получить токен пользователя
@@ -249,61 +320,6 @@ class FDocContractService extends BaseService
         $this->em->flush();
 
         return $fDoc;
-    }
-
-    /**
-     * Отправить пакет документов
-     *
-     * @param FDocContract $fDocContract
-     * @return bool
-     */
-    public function sendDocument(FDocContract $fDocContract): array
-    {
-        $fDoc = $this->auth($fDocContract);
-        $response = [];
-        $success = false;
-
-        if ($fDoc && $accessToken = $fDoc->getAccessToken()) {
-            $fDocTemplate = $fDocContract->getTemplate();
-            $fDocTemplates = array_merge([$fDocTemplate], $fDocTemplate->getChildren()->toArray());
-
-            $client = ClientMapper::map($fDocContract->getClient(), new Client());
-            $documents = DocumentMapper::mapDocuments($fDocTemplates, $fDocContract, [$this, 'getPdfTemplateBase64']);
-            $package = PackageMapper::map($fDocContract, new Package());
-
-            if ($documents->getAll()->count() !== 0) {
-
-                $response = FDocApi::sendDocuments(
-                    $accessToken,
-                    $client,
-                    $documents,
-                    $package,
-                    $fDoc->getApp()
-                );
-            }
-        }
-
-        if (isset($response['url'])) {
-
-            $status = $this->fDocContractStatusRep->find(3);
-
-            $fDocContract->setStatus($status);
-
-            $this->em->persist($fDocContract);
-            $this->em->flush();
-
-            $success = true;
-        }
-
-        $title = Lang::trans('Edit contract');
-        $actionUrl = $this->urlGenerator->generate('api_fdoc_contract_edit', ['id' => $fDocContract->getId()]);
-
-        return [
-            'title' => $title,
-            'actionUrl' => $actionUrl,
-            'status' => $success,
-            'message' => $success ? Lang::trans('Data saved successfully') : Lang::trans('Failed to save data')
-        ];
     }
 
     /**

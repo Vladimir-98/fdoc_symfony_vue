@@ -6,8 +6,13 @@ namespace App\Model;
 
 class ErrorValidationDetailsItem
 {
-    public function __construct(private string $field, private string $message)
+    private string $field;
+    private string $message;
+
+    public function __construct(string $field, string $message)
     {
+        $this->message = $message;
+        $this->field = $field;
     }
 
     public function getField(): string

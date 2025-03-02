@@ -2,9 +2,14 @@
 
 namespace App\Service;
 
+use App\DTO\FDocDTO;
 use App\Entity\FDoc;
+use App\Entity\User;
 use App\Helper\Lang;
 use App\Form\FDocType;
+use App\Response\FormResponse;
+use App\Response\IdResponse;
+use App\Response\ListResponse;
 use App\Service\FDoc\FDocApi;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -29,17 +34,15 @@ class FDocService extends BaseService
      * Список документов
      *
      * @param Request $request
-     * @return array
+     * @return ListResponse
      */
-    public function list(Request $request): array
+    public function list(Request $request): ListResponse
     {
         list($items, $total) = $this->getDefaultCriteria($request, $this->fDocRep);
 
-        $data['total'] = $total;
-        $data['title'] = Lang::trans('FDoc user list');
-
+        $listItems = $columns = [];
         foreach ($items as $fDoc) {
-            $data['items'][] = [
+            $listItems[] = [
                 'id' => $fDoc->getId(),
                 'login' => $fDoc->getLogin(),
                 'app' => $fDoc->getApp(),
@@ -47,14 +50,21 @@ class FDocService extends BaseService
             ];
         }
 
-        $data['columns'] = [
+        $columns = [
             ['key' => 'id', 'label' => 'ID', 'width' => '5-'],
             ['key' => 'login', 'label' => Lang::trans('Login')],
             ['key' => 'app', 'label' => Lang::trans('App')],
             ['key' => 'edit', 'label' => Lang::trans('Edit'), 'width' => '50'],
         ];
 
-        return $data;
+        return new ListResponse(
+            true,
+            '',
+            $columns,
+            $listItems,
+            Lang::trans('FDoc user list'),
+            $total
+        );
     }
 
     /**
@@ -62,67 +72,79 @@ class FDocService extends BaseService
      *
      * @param $request
      * @param FDoc|null $fDoc
-     * @return array
+     * @return IdResponse
      */
-    public function editOrCreate($request, ?FDoc $fDoc): array
+    public function editOrCreate(FDocDTO $request, ?FDoc $fDoc): IdResponse
     {
-        $success = true;
-        $message = '';
-
         if (!$fDoc) $fDoc = new FDoc();
-        $form = $this->formFactory->create(FDocType::class, $fDoc);
 
-        $form->handleRequest($request);
+        $success = true;
+        $requestFDoc = $request->getFDoc();
+        $message = Lang::trans('Data saved successfully');
+        $user = $this->em->getRepository(User::class)->find($requestFDoc->getUser());
 
-        if ($form->isSubmitted() && $form->isValid()) {
+        try {
+            $fDoc
+                ->setUser($user)
+                ->setLogin($requestFDoc->getLogin())
+                ->setPassword($requestFDoc->getPassword())
+                ->setApiKey($requestFDoc->getApiKey())
+                ->setApp($requestFDoc->getApp())
+                ->setBankBic($requestFDoc->getBankBic())
+                ->setBankCorrespondentAccount($requestFDoc->getBankCorrespondentAccount())
+                ->setBankSettlementAccount($requestFDoc->getBankSettlementAccount())
+                ->setAddress($requestFDoc->getAddress())
+                ->setIsRemoved($requestFDoc->getIsRemoved());
 
             // Authenticate Employee
-            if ($fDoc->getCorpId() === null) {
-                if ($corpId = $this->getCorpId($fDoc)) {
-                    $fDoc->setCorpId($corpId);
-                } else {
-                    $success = false;
-                    $message = Lang::trans('Failed to get corporate ID');
-                }
-            }
+//            if ($fDoc->getCorpId() === null) {
+//                if ($corpId = $this->getCorpId($fDoc)) {
+//                    $fDoc->setCorpId($corpId);
+//                } else {
+//                    $success = false;
+//                    $message = Lang::trans('Failed to get corporate ID');
+//                }
+//            }
 
-            try {
+            $this->em->persist($fDoc);
+            $this->em->flush();
 
-                $this->em->persist($fDoc);
-                $this->em->flush();
-
-                if($success){
-                    $message = Lang::trans('Data saved successfully');
-                }
-
-                $form = $this->formFactory->create(FDocType::class, $fDoc);
-
-            } catch (\Exception $e){
-                $success = false;
-                $message = Lang::trans('Failed to save data');
-            }
-        }
-
-        if($form->isSubmitted() && !$form->isValid()){
+        } catch (\Exception $e) {
             $success = false;
             $message = Lang::trans('Failed to save data');
         }
 
-        if (null === $fDoc->getId()) {
+        return new IdResponse(
+            $fDoc->getId(),
+            $success,
+            $message,
+        );
+    }
+
+    /**
+     * Получить поля формы
+     *
+     * @param FDoc|null $fDoc
+     * @return FormResponse
+     */
+    public function getForm(?FDoc $fDoc): FormResponse
+    {
+        $success = true;
+        $message = '';
+
+        if (!$fDoc) {
+            $fDoc = new FDoc();
             $title = Lang::trans('Create FDoc user');
             $actionUrl = $this->urlGenerator->generate('api_fdoc_create');
-        } else{
+        } else {
             $title = Lang::trans('Edit FDoc user');
             $actionUrl = $this->urlGenerator->generate('api_fdoc_edit', ['id' => $fDoc->getId()]);
         }
 
-        return [
-            'title' => $title,
-            'status' => $success,
-            'message' => $message,
-            'actionUrl' => $actionUrl,
-            'fields' => $this->getFormFields($form)
-        ];
+        $form = $this->formFactory->create(FDocType::class, $fDoc);
+        $fields = $this->getFormFields($form);
+
+        return new FormResponse($success, $message, $fields, $title, $actionUrl);
     }
 
     /**
